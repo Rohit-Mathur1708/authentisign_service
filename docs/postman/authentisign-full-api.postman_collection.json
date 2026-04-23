@@ -1,0 +1,1245 @@
+{
+  "info": {
+    "name": "Authentisign Full API Reference",
+    "description": "Comprehensive Postman collection for frontend developers. This collection focuses on showing request payloads, route structure, and common variable flow across the Authentisign API. Use the smaller E2E collection for strict end-to-end sequencing, and use this collection as the broader API handoff/reference.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "email", "value": "owner@example.com" },
+    { "key": "password", "value": "SecureP@ss123" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "tenantId", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "roleId", "value": "" },
+    {
+      "key": "permissionIdsJson",
+      "value": "[\"00000000-0000-0000-0000-000000000001\"]"
+    },
+    { "key": "inviteEmail", "value": "teammate@example.com" },
+    { "key": "invitePassword", "value": "SecureP@ss123" },
+    { "key": "inviteTenantId", "value": "" },
+    { "key": "inviteToken", "value": "" },
+    { "key": "verificationCode", "value": "123456" },
+    { "key": "resetToken", "value": "" },
+    { "key": "mfaChallengeToken", "value": "" },
+    { "key": "mfaCode", "value": "123456" },
+    { "key": "mfaEnrollmentId", "value": "" },
+    { "key": "documentAssetId", "value": "" },
+    { "key": "publicDocumentToken", "value": "" },
+    { "key": "templateId", "value": "" },
+    { "key": "versionId", "value": "" },
+    { "key": "fieldIdFullName", "value": "" },
+    { "key": "fieldIdSignature", "value": "" },
+    { "key": "envelopeId", "value": "" },
+    { "key": "recipientId", "value": "" },
+    { "key": "signerAccessToken", "value": "" },
+    { "key": "redirectToken", "value": "" },
+    { "key": "signingSessionId", "value": "" },
+    { "key": "embedToken", "value": "" },
+    { "key": "webhookId", "value": "" },
+    { "key": "webhookDeliveryId", "value": "" },
+    { "key": "apiKeyId", "value": "" },
+    { "key": "emailTemplateCategory", "value": "envelope_sent" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth And MFA",
+      "description": "Authentication, invitation, password reset, email verification, and MFA endpoints.",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.tokens?.accessToken) pm.environment.set('accessToken', data.tokens.accessToken);",
+                  "if (data?.tokens?.refreshToken) pm.environment.set('refreshToken', data.tokens.refreshToken);",
+                  "if (data?.user?.tenantId) pm.environment.set('tenantId', data.user.tenantId);",
+                  "if (data?.user?.id) pm.environment.set('userId', data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Owner\",\n  \"lastName\": \"Admin\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Payload: email, password, firstName, lastName. Response typically returns user and tokens."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.tokens?.accessToken) pm.environment.set('accessToken', data.tokens.accessToken);",
+                  "if (data?.tokens?.refreshToken) pm.environment.set('refreshToken', data.tokens.refreshToken);",
+                  "if (data?.user?.tenantId) pm.environment.set('tenantId', data.user.tenantId);",
+                  "if (data?.user?.id) pm.environment.set('userId', data.user.id);",
+                  "if (data?.mfaChallengeToken) pm.environment.set('mfaChallengeToken', data.mfaChallengeToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Payload: email, password. Some tenants may get an MFA challenge instead of direct tokens."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Payload: refreshToken. Returns a fresh access token pair."
+          }
+        },
+        {
+          "name": "Send Verification Code",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/send-code",
+            "description": "Payload: email. Sends a 6-digit code to the email address."
+          }
+        },
+        {
+          "name": "Verify Code",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{verificationCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/verify-code",
+            "description": "Payload: email, code. Use the 6-digit code received by email."
+          }
+        },
+        {
+          "name": "Accept Invite",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteEmail}}\",\n  \"tenantId\": \"{{inviteTenantId}}\",\n  \"token\": \"{{inviteToken}}\",\n  \"password\": \"{{invitePassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/accept-invite",
+            "description": "Payload: email, tenantId, token, password. Use values from the invitation link/email."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "description": "Payload: email. Sends password reset instructions if the email exists."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewSecureP@ss123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password",
+            "description": "Payload: token, newPassword. Token comes from the password reset email."
+          }
+        },
+        {
+          "name": "Verify MFA Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{mfaCode}}\",\n  \"mfaChallengeToken\": \"{{mfaChallengeToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/verify-mfa",
+            "description": "Payload: code, mfaChallengeToken. Use after a login response indicates MFA is required."
+          }
+        },
+        {
+          "name": "Get MFA Status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mfa/status",
+            "description": "Authenticated endpoint. Returns current MFA enrollment status for the logged-in user."
+          }
+        },
+        {
+          "name": "Enroll MFA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.enrollmentId) pm.environment.set('mfaEnrollmentId', data.enrollmentId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"method\": \"TOTP\"\n}" },
+            "url": "{{baseUrl}}/mfa/enroll",
+            "description": "Payload: method. Supported values from code are TOTP and EMAIL."
+          }
+        },
+        {
+          "name": "Verify MFA Enrollment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{mfaCode}}\",\n  \"enrollmentId\": \"{{mfaEnrollmentId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/mfa/verify",
+            "description": "Payload: code, enrollmentId. Finalizes MFA enablement."
+          }
+        },
+        {
+          "name": "Disable MFA",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/mfa/disable",
+            "description": "Authenticated endpoint. Disables MFA for the current user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tenants",
+      "description": "Tenant profile, branding, and security policy endpoints.",
+      "item": [
+        {
+          "name": "List Tenants",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tenants?page=1&limit=20",
+            "description": "Authenticated paginated tenant list. Generally admin-oriented."
+          }
+        },
+        {
+          "name": "Get Current Tenant",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tenants/current",
+            "description": "Returns the active tenant tied to the JWT."
+          }
+        },
+        {
+          "name": "Update Current Tenant",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corp\",\n  \"slug\": \"acme-corp\",\n  \"legalName\": \"Acme Corporation LLC\",\n  \"supportEmail\": \"support@acme.com\",\n  \"supportPhone\": \"+1-555-0100\",\n  \"websiteUrl\": \"https://acme.com\",\n  \"publicAppBaseUrl\": \"https://app.acme.com\",\n  \"signingRedirectBaseUrl\": \"https://sign.acme.com\",\n  \"allowedSigningRedirectOrigin\": \"https://sign.acme.com\",\n  \"defaultSigningPathTemplate\": \"/esign/envelope/{redirectToken}\",\n  \"defaultLocale\": \"en-US\",\n  \"defaultTimezone\": \"America/New_York\",\n  \"dateFormat\": \"MM/DD/YYYY\",\n  \"emailReplyTo\": \"noreply@acme.com\"\n}"
+            },
+            "url": "{{baseUrl}}/tenants/current",
+            "description": "All fields are optional. Use only the values you intend to change."
+          }
+        },
+        {
+          "name": "Update Branding",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logoUrl\": \"https://example.com/logo.png\",\n  \"brandName\": \"Authentisign by Acme\",\n  \"primaryColor\": \"#2563EB\",\n  \"secondaryColor\": \"#1E40AF\",\n  \"accentColor\": \"#0F172A\",\n  \"companyName\": \"Acme Corp\",\n  \"emailHeader\": \"Secure documents, faster approvals\",\n  \"emailBannerUrl\": \"https://example.com/banner.png\",\n  \"emailFooter\": \"Sent via Acme Corp\",\n  \"portalTitle\": \"Sign with confidence\",\n  \"portalSubtitle\": \"Enterprise-ready document workflows for every team.\",\n  \"customCss\": \".brand-shell { border-radius: 24px; }\"\n}"
+            },
+            "url": "{{baseUrl}}/tenants/current/branding",
+            "description": "Branding values used in signer-facing pages and outbound emails."
+          }
+        },
+        {
+          "name": "Get Security Policy",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tenants/current/security-policy",
+            "description": "Returns tenant-level MFA, password, and lockout settings."
+          }
+        },
+        {
+          "name": "Update Security Policy",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfaRequired\": false,\n  \"mfaRequiredForAdmin\": true,\n  \"sessionTimeoutMins\": 60,\n  \"passwordMinLength\": 12,\n  \"passwordRequireUppercase\": true,\n  \"passwordRequireLowercase\": true,\n  \"passwordRequireNumber\": true,\n  \"passwordRequireSpecial\": true,\n  \"maxLoginAttempts\": 5,\n  \"lockoutDurationMins\": 30\n}"
+            },
+            "url": "{{baseUrl}}/tenants/current/security-policy",
+            "description": "All fields are optional booleans or integers. Use partial updates."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Roles And Users",
+      "description": "Role management and tenant user lifecycle endpoints.",
+      "item": [
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/roles?page=1&limit=20",
+            "description": "Paginated list of roles in the tenant."
+          }
+        },
+        {
+          "name": "Create Role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('roleId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Editor\",\n  \"description\": \"Can edit templates and send envelopes\"\n}"
+            },
+            "url": "{{baseUrl}}/roles",
+            "description": "Payload: name, optional description."
+          }
+        },
+        {
+          "name": "Get Role By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/roles/{{roleId}}",
+            "description": "Role detail lookup."
+          }
+        },
+        {
+          "name": "Update Role",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Senior Editor\",\n  \"description\": \"Updated role description\"\n}"
+            },
+            "url": "{{baseUrl}}/roles/{{roleId}}",
+            "description": "Partial update for role name and/or description."
+          }
+        },
+        {
+          "name": "Assign Permissions To Role",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionIds\": {{permissionIdsJson}}\n}"
+            },
+            "url": "{{baseUrl}}/roles/{{roleId}}/permissions",
+            "description": "Payload: permissionIds as an array of UUIDs. Replace the placeholder variable with real permission IDs from your data set."
+          }
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/roles/{{roleId}}",
+            "description": "Deletes the selected role."
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users?page=1&limit=20",
+            "description": "Paginated tenant user list."
+          }
+        },
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('userId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteEmail}}\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"roleId\": \"{{roleId}}\",\n  \"password\": \"{{invitePassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/users",
+            "description": "Payload: email, firstName, lastName, roleId, optional password. If password is omitted, use invite flow instead."
+          }
+        },
+        {
+          "name": "Invite User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteEmail}}\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"roleId\": \"{{roleId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/users/invite",
+            "description": "Same payload shape as create user, but typically omits password and triggers invitation handling."
+          }
+        },
+        {
+          "name": "Get User By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "User detail lookup."
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Partial update for firstName, lastName, and status. Status values from code: ACTIVE or DISABLED."
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Removes the selected user from the tenant."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Document Assets",
+      "description": "Document upload, import, retrieval, and content-serving endpoints.",
+      "item": [
+        {
+          "name": "Upload PDF Asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('documentAssetId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": [] }]
+            },
+            "url": "{{baseUrl}}/document-assets/upload",
+            "description": "Multipart request. Field name must be file. PDF only, max 25 MB."
+          }
+        },
+        {
+          "name": "Import Document",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": [] }]
+            },
+            "url": "{{baseUrl}}/document-assets/import",
+            "description": "Multipart import endpoint. Accepts PDF, DOCX, TXT, RTF, and HTML. PDF returns detectedMode PDF_OVERLAY; non-PDF returns BUILDER with builderHtml."
+          }
+        },
+        {
+          "name": "List Assets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets?page=1&limit=20",
+            "description": "Paginated list of uploaded document assets."
+          }
+        },
+        {
+          "name": "Get Asset By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets/{{documentAssetId}}",
+            "description": "Returns metadata for a single document asset."
+          }
+        },
+        {
+          "name": "Download Asset",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets/{{documentAssetId}}/download",
+            "description": "Authenticated binary file response for the original asset."
+          }
+        },
+        {
+          "name": "Get Public Asset Content",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets/{{documentAssetId}}/content?token={{publicDocumentToken}}",
+            "description": "Public signer/embed access. Requires a valid signer or embed token in the token query parameter."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Templates",
+      "description": "Template creation, version config, fields, publish/archive, and clone endpoints.",
+      "item": [
+        {
+          "name": "Create Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('templateId', data.id);",
+                  "if (data?.versions?.[0]?.id) pm.environment.set('versionId', data.versions[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"NDA Template\",\n  \"description\": \"Standard non-disclosure agreement\",\n  \"documentAssetId\": \"{{documentAssetId}}\",\n  \"renderingMode\": \"PDF_OVERLAY\",\n  \"builderHtml\": \"<div>Builder mode content</div>\",\n  \"sourceFormat\": \"application/pdf\",\n  \"headerConfig\": {\n    \"enabled\": true\n  },\n  \"footerConfig\": {\n    \"enabled\": true\n  },\n  \"layoutConfig\": {\n    \"pageMargins\": 24\n  },\n  \"components\": [\n    {\n      \"name\": \"Global Header\",\n      \"componentType\": \"HEADER\",\n      \"config\": { \"text\": \"Confidential\" }\n    }\n  ],\n  \"mergeFields\": [\n    {\n      \"key\": \"tenant.name\",\n      \"label\": \"Tenant Name\",\n      \"scope\": \"TENANT\",\n      \"sampleValue\": \"Authentisign\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/templates",
+            "description": "For PDF overlay mode, provide documentAssetId. For builder mode, provide builderHtml and related config blocks."
+          }
+        },
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates?page=1&limit=20",
+            "description": "Paginated template list."
+          }
+        },
+        {
+          "name": "Get Template By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}",
+            "description": "Full template details, often including versions and metadata."
+          }
+        },
+        {
+          "name": "Update Template",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated NDA Template\",\n  \"description\": \"Updated description\",\n  \"status\": \"DRAFT\"\n}"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}",
+            "description": "Partial update. Status values come from shared enum TemplateStatus."
+          }
+        },
+        {
+          "name": "Get Template Versions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions",
+            "description": "Lists all versions for the template."
+          }
+        },
+        {
+          "name": "Get Template Version",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}",
+            "description": "Gets one template version, including version-specific config."
+          }
+        },
+        {
+          "name": "Get Template Version Fields",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}/fields",
+            "description": "Returns fields assigned to the selected version."
+          }
+        },
+        {
+          "name": "Add Fields To Version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "const versionId = pm.environment.get('versionId');",
+                  "const version = data?.versions?.find(v => v.id === versionId) || data?.versions?.[0];",
+                  "const fields = version?.fields || [];",
+                  "const fullNameField = fields.find(f => f.fieldType === 'FULL_NAME' || f.label === 'Full Name');",
+                  "const signatureField = fields.find(f => f.fieldType === 'SIGNATURE' || f.label === 'Signature');",
+                  "if (fullNameField?.id) pm.environment.set('fieldIdFullName', fullNameField.id);",
+                  "if (signatureField?.id) pm.environment.set('fieldIdSignature', signatureField.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"pageNumber\": 1,\n    \"fieldType\": \"FULL_NAME\",\n    \"label\": \"Full Name\",\n    \"recipientRole\": \"signer_1\",\n    \"required\": true,\n    \"x\": 100,\n    \"y\": 120,\n    \"width\": 220,\n    \"height\": 24,\n    \"normalizedX\": 0.16,\n    \"normalizedY\": 0.15,\n    \"normalizedWidth\": 0.36,\n    \"normalizedHeight\": 0.03,\n    \"defaultValue\": \"\",\n    \"placeholder\": \"Enter full name\",\n    \"tabOrder\": 1\n  },\n  {\n    \"pageNumber\": 1,\n    \"fieldType\": \"SIGNATURE\",\n    \"label\": \"Signature\",\n    \"recipientRole\": \"signer_1\",\n    \"required\": true,\n    \"x\": 100,\n    \"y\": 180,\n    \"width\": 220,\n    \"height\": 48,\n    \"normalizedX\": 0.16,\n    \"normalizedY\": 0.23,\n    \"normalizedWidth\": 0.36,\n    \"normalizedHeight\": 0.06,\n    \"defaultValue\": \"\",\n    \"placeholder\": \"\",\n    \"tabOrder\": 2\n  }\n]"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}/fields",
+            "description": "Payload is an array of field objects. Coordinates and normalized coordinates are both required by the DTO."
+          }
+        },
+        {
+          "name": "Update Version Config",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"renderingMode\": \"BUILDER\",\n  \"headerConfig\": { \"enabled\": true },\n  \"footerConfig\": { \"enabled\": true },\n  \"layoutConfig\": { \"pageMargins\": 24 },\n  \"components\": [\n    {\n      \"name\": \"Global Header\",\n      \"componentType\": \"HEADER\",\n      \"key\": \"global-header\",\n      \"pageNumber\": 1,\n      \"orderIndex\": 0,\n      \"config\": { \"text\": \"Confidential\" }\n    }\n  ],\n  \"mergeFields\": [\n    {\n      \"key\": \"tenant.name\",\n      \"label\": \"Tenant Name\",\n      \"scope\": \"TENANT\",\n      \"required\": false,\n      \"sampleValue\": \"Authentisign\",\n      \"fallbackValue\": \"N/A\",\n      \"config\": {}\n    }\n  ],\n  \"builderHtml\": \"<div class=\\\"page\\\">Builder HTML content</div>\"\n}"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}/config",
+            "description": "Use for builder-mode layout, components, merge fields, and HTML content updates."
+          }
+        },
+        {
+          "name": "Publish Template",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"changeNote\": \"Initial release\"\n}"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}/publish",
+            "description": "Publishes the latest version. Optional changeNote supported."
+          }
+        },
+        {
+          "name": "Archive Template",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/templates/{{templateId}}/archive",
+            "description": "Moves the template to archived state."
+          }
+        },
+        {
+          "name": "Unarchive Template",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/templates/{{templateId}}/unarchive",
+            "description": "Restores an archived template to draft."
+          }
+        },
+        {
+          "name": "Clone Template",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/templates/{{templateId}}/clone",
+            "description": "Creates a duplicate template for further editing."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Envelopes And Recipients",
+      "description": "Envelope lifecycle, recipient access, downloads, and reminders.",
+      "item": [
+        {
+          "name": "Create Envelope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('envelopeId', data.id);",
+                  "if (data?.recipients?.[0]?.id) pm.environment.set('recipientId', data.recipients[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"subject\": \"Please sign this NDA\",\n  \"message\": \"Please review and sign the attached document.\",\n  \"signingRedirectPath\": \"/esign/envelope/{redirectToken}\",\n  \"recipients\": [\n    {\n      \"email\": \"signer1@example.com\",\n      \"name\": \"Signer One\",\n      \"recipientType\": \"SIGNER\",\n      \"recipientRole\": \"signer_1\",\n      \"routingOrder\": 1\n    }\n  ],\n  \"expiresAt\": \"2026-04-24T00:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/envelopes",
+            "description": "Payload: optional templateId, required subject, optional message/signingRedirectPath/expiresAt, and recipients array."
+          }
+        },
+        {
+          "name": "List Envelopes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes?page=1&limit=20",
+            "description": "Paginated envelope list."
+          }
+        },
+        {
+          "name": "Get Envelope By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "const recipient = data?.recipients?.[0];",
+                  "if (recipient?.accessToken) pm.environment.set('signerAccessToken', recipient.accessToken);",
+                  "if (recipient?.redirectToken) pm.environment.set('redirectToken', recipient.redirectToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}",
+            "description": "Envelope detail lookup. After send, this can expose recipient accessToken and redirectToken."
+          }
+        },
+        {
+          "name": "Send Envelope",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/send",
+            "description": "Transitions a draft envelope into sent state and triggers recipient notifications."
+          }
+        },
+        {
+          "name": "Void Envelope",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Sent to wrong recipient\"\n}"
+            },
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/void",
+            "description": "Payload: reason. Use for cancellation after creation or send."
+          }
+        },
+        {
+          "name": "Send Reminder",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/remind",
+            "description": "Sends reminder notifications to pending recipients."
+          }
+        },
+        {
+          "name": "Complete Envelope",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/complete",
+            "description": "Administrative completion endpoint."
+          }
+        },
+        {
+          "name": "Get Envelope Timeline",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/timeline",
+            "description": "Returns envelope audit/timeline events."
+          }
+        },
+        {
+          "name": "Download Final PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/download",
+            "description": "Authenticated PDF download for finalized document."
+          }
+        },
+        {
+          "name": "Download Certificate",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/certificate",
+            "description": "Returns signing certificate/evidence data for the envelope."
+          }
+        },
+        {
+          "name": "Get Recipients By Envelope",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/recipients/envelope/{{envelopeId}}",
+            "description": "Returns all recipients for the selected envelope."
+          }
+        },
+        {
+          "name": "Get Recipient By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/recipients/{{recipientId}}",
+            "description": "Recipient detail lookup."
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Public Signing",
+      "description": "Public token-based signer and approver actions. These endpoints do not use bearer auth.",
+      "item": [
+        {
+          "name": "Resolve Redirect Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/signing/redirect/{{redirectToken}}",
+            "description": "Resolves a tenant redirect token into hosted signing metadata."
+          }
+        },
+        {
+          "name": "Get Signing Session",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}",
+            "description": "Returns signer session payload, documents, fields, and recipient context."
+          }
+        },
+        {
+          "name": "Start Signing Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('signingSessionId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/start",
+            "description": "Starts the signer session. IP and user-agent are inferred server-side from the request."
+          }
+        },
+        {
+          "name": "Submit Field Values",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"values\": [\n    {\n      \"fieldId\": \"{{fieldIdFullName}}\",\n      \"value\": \"Signer One\"\n    },\n    {\n      \"fieldId\": \"{{fieldIdSignature}}\",\n      \"value\": \"Signer One\",\n      \"signatureData\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n      \"signatureType\": \"DRAWN\",\n      \"typedValue\": \"Signer One\",\n      \"fontFamily\": \"Pacifico\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/{{signingSessionId}}/fields",
+            "description": "Payload: values array with fieldId and value. Signature fields can also include signatureData, signatureType, typedValue, and fontFamily."
+          }
+        },
+        {
+          "name": "Complete Signing",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"confirmed\": true\n}" },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/{{signingSessionId}}/complete",
+            "description": "Optional payload field confirmed defaults to true."
+          }
+        },
+        {
+          "name": "Approve Session",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"comment\": \"Approved by reviewer\"\n}"
+            },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/approve",
+            "description": "Approver flow. Decision values from code: APPROVED or REJECTED."
+          }
+        },
+        {
+          "name": "Decline Signing",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Recipient cannot sign at this time\"\n}"
+            },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/decline",
+            "description": "Declines the signing request with an optional reason."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Embed",
+      "description": "Embedded signing session creation and public iframe session endpoints.",
+      "item": [
+        {
+          "name": "Create Embed Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.token) pm.environment.set('embedToken', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"envelopeId\": \"{{envelopeId}}\",\n  \"recipientId\": \"{{recipientId}}\",\n  \"returnUrl\": \"https://app.acme.com/signing/complete\"\n}"
+            },
+            "url": "{{baseUrl}}/embed/sessions",
+            "description": "Payload: envelopeId, recipientId, optional returnUrl. Creates an embed session for hosted iframe use."
+          }
+        },
+        {
+          "name": "Get Embed Session",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/embed/sessions/{{embedToken}}",
+            "description": "Public embed endpoint used by the iframe to load the session."
+          }
+        },
+        {
+          "name": "Report Embed Event",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"iframe_loaded\",\n  \"metadata\": {\n    \"source\": \"frontend\",\n    \"step\": \"document_view\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/embed/sessions/{{embedToken}}/events",
+            "description": "Public event reporting endpoint from embedded signing UI."
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Webhooks And API Keys",
+      "description": "Tenant integration endpoints for webhook subscriptions and service API keys.",
+      "item": [
+        {
+          "name": "Create Webhook",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('webhookId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/webhooks/authentisign\",\n  \"events\": [\"envelope.sent\", \"envelope.completed\"],\n  \"description\": \"Notify on envelope lifecycle changes\"\n}"
+            },
+            "url": "{{baseUrl}}/webhooks",
+            "description": "Payload: url, events array, optional description."
+          }
+        },
+        {
+          "name": "List Webhooks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/webhooks?page=1&limit=20",
+            "description": "Paginated webhook subscription list."
+          }
+        },
+        {
+          "name": "Get Webhook By Id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/webhooks/{{webhookId}}",
+            "description": "Webhook detail lookup."
+          }
+        },
+        {
+          "name": "Update Webhook",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/webhooks/authentisign-v2\",\n  \"events\": [\"envelope.sent\"],\n  \"active\": true,\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": "{{baseUrl}}/webhooks/{{webhookId}}",
+            "description": "Partial update for URL, events, active flag, and description."
+          }
+        },
+        {
+          "name": "Retry Webhook Delivery",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/webhooks/{{webhookId}}/deliveries/{{webhookDeliveryId}}/retry",
+            "description": "Retries a failed webhook delivery. Set webhookDeliveryId from a real delivery record."
+          }
+        },
+        {
+          "name": "Send Test Webhook",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/webhooks/{{webhookId}}/test",
+            "description": "Triggers a test delivery for webhook verification."
+          }
+        },
+        {
+          "name": "Delete Webhook",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/webhooks/{{webhookId}}",
+            "description": "Deletes the webhook subscription."
+          }
+        },
+        {
+          "name": "Create API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data?.id) pm.environment.set('apiKeyId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Production API Key\",\n  \"expiresAt\": \"2027-01-01T00:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api-keys",
+            "description": "Payload: name, optional expiresAt. The plaintext key is usually returned only once."
+          }
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api-keys?page=1&limit=20",
+            "description": "Paginated API key list."
+          }
+        },
+        {
+          "name": "Rotate API Key",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api-keys/{{apiKeyId}}/rotate",
+            "description": "Revokes the old key and creates a new one."
+          }
+        },
+        {
+          "name": "Revoke API Key",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api-keys/{{apiKeyId}}",
+            "description": "Revokes the selected API key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Email Templates",
+      "description": "Tenant-customizable email template endpoints.",
+      "item": [
+        {
+          "name": "List Email Templates",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/email-templates",
+            "description": "Returns all tenant email templates or overrides."
+          }
+        },
+        {
+          "name": "Get Email Template By Category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/email-templates/{{emailTemplateCategory}}",
+            "description": "Category example: envelope_sent."
+          }
+        },
+        {
+          "name": "Upsert Email Template",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"{{emailTemplateCategory}}\",\n  \"subject\": \"Please review and sign: {{subject}}\",\n  \"bodyHtml\": \"<p>Hello {{recipientName}}, please review {{subject}}</p>\",\n  \"bodyText\": \"Hello {{recipientName}}, please review {{subject}}\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/email-templates",
+            "description": "Payload: category, subject, bodyHtml, optional bodyText, optional active."
+          }
+        },
+        {
+          "name": "Delete Email Template",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/email-templates/{{emailTemplateCategory}}",
+            "description": "Deletes the tenant override for the selected category."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Audit Notifications Reports",
+      "description": "Read-oriented operational endpoints for audit, notification history, and analytics.",
+      "item": [
+        {
+          "name": "Audit Query",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/audit?page=1&limit=20&action=&resourceType=envelope&resourceId={{envelopeId}}&startDate=&endDate=",
+            "description": "Supported query params from controller: page, limit, action, resourceType, resourceId, startDate, endDate."
+          }
+        },
+        {
+          "name": "Notification Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications/logs?page=1&limit=20",
+            "description": "Paginated notification delivery/log list."
+          }
+        },
+        {
+          "name": "Envelope Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/envelope-stats",
+            "description": "High-level envelope analytics."
+          }
+        },
+        {
+          "name": "Signing Activity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/signing-activity?days=30",
+            "description": "Supports optional days query param."
+          }
+        },
+        {
+          "name": "Template Usage",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/template-usage",
+            "description": "Template usage analytics across the tenant."
+          }
+        }
+      ]
+    }
+  ]
+}

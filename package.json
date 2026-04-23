@@ -1,0 +1,36 @@
+{
+  "name": "signdoc-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Enterprise multi-tenant document signing platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "shared:build": "npm run build -w packages/shared",
+    "backend:dev": "npm run shared:build && npm run dev -w apps/backend",
+    "backend:build": "npm run shared:build && npm run build -w apps/backend",
+    "backend:start": "npm run start -w apps/backend",
+    "backend:test": "npm run test -w apps/backend",
+    "backend:test:e2e": "npm run test:e2e -w apps/backend",
+    "backend:lint": "npm run lint -w apps/backend",
+    "backend:typecheck": "npm run typecheck -w apps/backend",
+    "web:dev": "npm run dev -w apps/web",
+    "web:build": "npm run build -w apps/web",
+    "web:test": "npm run test -w apps/web",
+    "web:lint": "npm run lint -w apps/web",
+    "web:typecheck": "npm run typecheck -w apps/web",
+    "db:generate": "npm run db:generate -w apps/backend",
+    "db:migrate": "npm run db:migrate -w apps/backend",
+    "db:seed": "npm run db:seed -w apps/backend",
+    "lint": "npm run backend:lint && npm run web:lint",
+    "typecheck": "npm run backend:typecheck && npm run web:typecheck",
+    "test": "npm run backend:test && npm run web:test",
+    "docker:up": "docker compose -f docker/docker-compose.yml up -d",
+    "docker:down": "docker compose -f docker/docker-compose.yml down"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,825 @@
+{
+  "info": {
+    "name": "Authentisign E2E Outline",
+    "description": "Postman collection outline for exercising the main Authentisign API flow. Test scripts persist IDs and tokens to environment variables. Note: the current backend appears to create envelope recipients without always materializing an envelope document, so the signing requests may fail until the envelope has a document attached.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "email", "value": "owner@example.com" },
+    { "key": "password", "value": "SecureP@ss123" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "tenantId", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "documentAssetId", "value": "" },
+    { "key": "templateId", "value": "" },
+    { "key": "versionId", "value": "" },
+    { "key": "envelopeId", "value": "" },
+    { "key": "recipientId", "value": "" },
+    { "key": "signerAccessToken", "value": "" },
+    { "key": "redirectToken", "value": "" },
+    { "key": "signingSessionId", "value": "" },
+    { "key": "fieldIdFullName", "value": "" },
+    { "key": "fieldIdSignature", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response includes user and tokens', function () {",
+                  "  pm.expect(data).to.have.property('user');",
+                  "  pm.expect(data).to.have.property('tokens');",
+                  "  pm.expect(data.user).to.have.property('id');",
+                  "  pm.expect(data.user).to.have.property('tenantId');",
+                  "  pm.expect(data.tokens).to.have.property('accessToken');",
+                  "  pm.expect(data.tokens).to.have.property('refreshToken');",
+                  "});",
+                  "pm.environment.set('accessToken', data.tokens.accessToken);",
+                  "pm.environment.set('refreshToken', data.tokens.refreshToken);",
+                  "pm.environment.set('tenantId', data.user.tenantId);",
+                  "pm.environment.set('userId', data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Owner\",\n  \"lastName\": \"Admin\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Creates a user, tenant, default roles, and returns tokens."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Login returns tokens or MFA challenge', function () {",
+                  "  pm.expect(data).to.have.property('user');",
+                  "  pm.expect(data.user).to.have.property('id');",
+                  "  pm.expect(data.user).to.have.property('email');",
+                  "  pm.expect(data.tokens || data.mfaRequired).to.exist;",
+                  "});",
+                  "if (data.tokens) {",
+                  "  pm.environment.set('accessToken', data.tokens.accessToken);",
+                  "  pm.environment.set('refreshToken', data.tokens.refreshToken);",
+                  "  pm.environment.set('tenantId', data.user.tenantId);",
+                  "  pm.environment.set('userId', data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Use this if the account already exists or you want to refresh your stored variables."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Refresh returns tokens', function () {",
+                  "  pm.expect(data).to.have.property('accessToken');",
+                  "  pm.expect(data).to.have.property('refreshToken');",
+                  "});",
+                  "pm.environment.set('accessToken', data.accessToken);",
+                  "pm.environment.set('refreshToken', data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Get Current Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Tenant payload contains id and name', function () {",
+                  "  pm.expect(data).to.have.property('id');",
+                  "  pm.expect(data).to.have.property('name');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tenants/current"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Document Assets",
+      "item": [
+        {
+          "name": "Upload PDF Asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Asset response contains id and storagePath', function () {",
+                  "  pm.expect(data).to.have.property('id');",
+                  "  pm.expect(data).to.have.property('storagePath');",
+                  "});",
+                  "pm.environment.set('documentAssetId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/document-assets/upload",
+            "description": "Choose a local PDF file in Postman before sending."
+          }
+        },
+        {
+          "name": "List Assets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Assets response is paginated', function () {",
+                  "  pm.expect(data).to.have.property('data');",
+                  "  pm.expect(data).to.have.property('meta');",
+                  "  pm.expect(data.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Asset By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Asset lookup contains requested id', function () {",
+                  "  pm.expect(data).to.have.property('id');",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('documentAssetId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/document-assets/{{documentAssetId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Templates",
+      "item": [
+        {
+          "name": "Create Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Template contains id and versions', function () {",
+                  "  pm.expect(data).to.have.property('id');",
+                  "  pm.expect(data).to.have.property('versions');",
+                  "  pm.expect(data.versions).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(data.versions[0]).to.have.property('id');",
+                  "});",
+                  "pm.environment.set('templateId', data.id);",
+                  "pm.environment.set('versionId', data.versions[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"NDA Template\",\n  \"description\": \"Standard NDA for API test\",\n  \"documentAssetId\": \"{{documentAssetId}}\",\n  \"renderingMode\": \"PDF_OVERLAY\"\n}"
+            },
+            "url": "{{baseUrl}}/templates"
+          }
+        },
+        {
+          "name": "Add Fields To Version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const versionId = pm.environment.get('versionId');",
+                  "const version = data?.versions?.find(v => v.id === versionId) || data?.versions?.[0];",
+                  "pm.test('Returned template includes populated fields', function () {",
+                  "  pm.expect(version).to.exist;",
+                  "  pm.expect(version.fields).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "const fullNameField = version.fields.find(f => f.fieldType === 'FULL_NAME' || f.label === 'Full Name');",
+                  "const signatureField = version.fields.find(f => f.fieldType === 'SIGNATURE' || f.label === 'Signature');",
+                  "pm.test('Expected FULL_NAME and SIGNATURE fields exist', function () {",
+                  "  pm.expect(fullNameField).to.exist;",
+                  "  pm.expect(signatureField).to.exist;",
+                  "});",
+                  "pm.environment.set('fieldIdFullName', fullNameField.id);",
+                  "pm.environment.set('fieldIdSignature', signatureField.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"pageNumber\": 1,\n    \"fieldType\": \"FULL_NAME\",\n    \"label\": \"Full Name\",\n    \"recipientRole\": \"signer_1\",\n    \"required\": true,\n    \"x\": 100,\n    \"y\": 120,\n    \"width\": 220,\n    \"height\": 24,\n    \"normalizedX\": 0.16,\n    \"normalizedY\": 0.15,\n    \"normalizedWidth\": 0.36,\n    \"normalizedHeight\": 0.03,\n    \"defaultValue\": \"\",\n    \"placeholder\": \"Enter full name\",\n    \"tabOrder\": 1\n  },\n  {\n    \"pageNumber\": 1,\n    \"fieldType\": \"SIGNATURE\",\n    \"label\": \"Signature\",\n    \"recipientRole\": \"signer_1\",\n    \"required\": true,\n    \"x\": 100,\n    \"y\": 180,\n    \"width\": 220,\n    \"height\": 48,\n    \"normalizedX\": 0.16,\n    \"normalizedY\": 0.23,\n    \"normalizedWidth\": 0.36,\n    \"normalizedHeight\": 0.06,\n    \"defaultValue\": \"\",\n    \"placeholder\": \"\",\n    \"tabOrder\": 2\n  }\n]"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}/fields"
+          }
+        },
+        {
+          "name": "Get Version Fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Fields array returned', function () {",
+                  "  pm.expect(data).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}/versions/{{versionId}}/fields"
+          }
+        },
+        {
+          "name": "Publish Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Template is published', function () {",
+                  "  pm.expect(data).to.have.property('status');",
+                  "  pm.expect(data.status).to.eql('PUBLISHED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"changeNote\": \"Initial release\"\n}"
+            },
+            "url": "{{baseUrl}}/templates/{{templateId}}/publish"
+          }
+        },
+        {
+          "name": "Get Template By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Template lookup contains requested id', function () {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('templateId'));",
+                  "  pm.expect(data.versions).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/templates/{{templateId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Envelopes",
+      "item": [
+        {
+          "name": "Create Envelope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Envelope has id and recipients', function () {",
+                  "  pm.expect(data).to.have.property('id');",
+                  "  pm.expect(data).to.have.property('recipients');",
+                  "  pm.expect(data.recipients).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.environment.set('envelopeId', data.id);",
+                  "pm.environment.set('recipientId', data.recipients[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"subject\": \"Please sign this NDA\",\n  \"message\": \"Review and sign this document\",\n  \"recipients\": [\n    {\n      \"email\": \"signer1@example.com\",\n      \"name\": \"Signer One\",\n      \"recipientType\": \"SIGNER\",\n      \"recipientRole\": \"signer_1\",\n      \"routingOrder\": 1\n    }\n  ],\n  \"expiresAt\": \"2026-04-10T00:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/envelopes"
+          }
+        },
+        {
+          "name": "Get Envelope Before Send",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Envelope lookup contains recipients array', function () {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('envelopeId'));",
+                  "  pm.expect(data.recipients).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}"
+          }
+        },
+        {
+          "name": "Send Envelope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Envelope send sets SENT state', function () {",
+                  "  pm.expect(data).to.have.property('status');",
+                  "  pm.expect(data.status).to.eql('SENT');",
+                  "  pm.expect(data.recipients).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/send"
+          }
+        },
+        {
+          "name": "Get Envelope After Send",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "const recipient = data?.recipients?.[0];",
+                  "pm.test('Envelope after send includes recipient tokens', function () {",
+                  "  pm.expect(recipient).to.exist;",
+                  "  pm.expect(recipient).to.have.property('accessToken');",
+                  "  pm.expect(recipient).to.have.property('redirectToken');",
+                  "});",
+                  "pm.environment.set('recipientId', recipient.id);",
+                  "pm.environment.set('signerAccessToken', recipient.accessToken);",
+                  "pm.environment.set('redirectToken', recipient.redirectToken);",
+                  "if (!Array.isArray(data.documents) || data.documents.length === 0) {",
+                  "  console.warn('Envelope has no documents attached; signing flow is expected to fail until backend attaches an envelope document.');",
+                  "}",
+                  "pm.test('Envelope response includes documents array', function () {",
+                  "  pm.expect(data).to.have.property('documents');",
+                  "  pm.expect(data.documents).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}"
+          },
+          "description": "Confirm recipients were tokenized. Also check whether documents is empty before testing signing."
+        },
+        {
+          "name": "Get Envelope Timeline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Timeline response is an array', function () { pm.expect(data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/timeline"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Public Signing",
+      "description": "These requests are no-auth and rely on the signer token in the URL. They can fail if the envelope has no attached envelope document.",
+      "item": [
+        {
+          "name": "Resolve Redirect Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Redirect response includes hostedSigningUrl', function () {",
+                  "  pm.expect(data).to.have.property('hostedSigningUrl');",
+                  "  pm.expect(data).to.have.property('recipient');",
+                  "  pm.expect(data).to.have.property('envelope');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/signing/redirect/{{redirectToken}}"
+          }
+        },
+        {
+          "name": "Get Signing Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "const document = data?.documents?.[0];",
+                  "pm.test('Signing session includes at least one document', function () {",
+                  "  pm.expect(data).to.have.property('documents');",
+                  "  pm.expect(data.documents).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "const fullNameField = document?.fields?.find(f => f.fieldType === 'FULL_NAME' || f.label === 'Full Name');",
+                  "const signatureField = document?.fields?.find(f => f.fieldType === 'SIGNATURE' || f.label === 'Signature');",
+                  "pm.test('Signing document exposes expected fields', function () {",
+                  "  pm.expect(fullNameField).to.exist;",
+                  "  pm.expect(signatureField).to.exist;",
+                  "});",
+                  "pm.environment.set('fieldIdFullName', fullNameField.id);",
+                  "pm.environment.set('fieldIdSignature', signatureField.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}"
+          }
+        },
+        {
+          "name": "Start Signing Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Signing session start returns id', function () { pm.expect(data).to.have.property('id'); });",
+                  "pm.environment.set('signingSessionId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/start"
+          }
+        },
+        {
+          "name": "Submit Field Values",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Field submission returns a response body', function () { pm.expect(pm.response.text().length).to.be.greaterThan(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"values\": [\n    {\n      \"fieldId\": \"{{fieldIdFullName}}\",\n      \"value\": \"Signer One\"\n    },\n    {\n      \"fieldId\": \"{{fieldIdSignature}}\",\n      \"value\": \"Signer One\",\n      \"signatureData\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n      \"signatureType\": \"DRAWN\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/{{signingSessionId}}/fields"
+          }
+        },
+        {
+          "name": "Complete Signing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Complete signing returns a response body', function () { pm.expect(pm.response.text().length).to.be.greaterThan(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmed\": true\n}"
+            },
+            "url": "{{baseUrl}}/signing/session/{{signerAccessToken}}/{{signingSessionId}}/complete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Verification And Reports",
+      "item": [
+        {
+          "name": "Get Envelope Final State",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Envelope final state contains status', function () { pm.expect(data).to.have.property('status'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}"
+          }
+        },
+        {
+          "name": "Download Final PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is PDF', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/download"
+          }
+        },
+        {
+          "name": "Download Certificate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Certificate response is present', function () { pm.expect(pm.response.text().length).to.be.greaterThan(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envelopes/{{envelopeId}}/certificate"
+          }
+        },
+        {
+          "name": "Global Audit Query",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Audit response is paginated', function () {",
+                  "  pm.expect(data).to.have.property('data');",
+                  "  pm.expect(data).to.have.property('meta');",
+                  "  pm.expect(data.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/audit?page=1&limit=20&resourceType=envelope&resourceId={{envelopeId}}"
+          }
+        },
+        {
+          "name": "Envelope Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Envelope stats contain total', function () { pm.expect(data).to.have.property('total'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/envelope-stats"
+          }
+        },
+        {
+          "name": "Signing Activity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Signing activity returns an array', function () { pm.expect(data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/signing-activity?days=30"
+          }
+        },
+        {
+          "name": "Template Usage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Template usage returns an array', function () { pm.expect(data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/template-usage"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "defaultMode": "READ_ONLY",
+  "defaultRole": "DEVELOPER",
+  "tokenOptimization": {
+    "memoryFirst": true,
+    "diffFirstOutput": true,
+    "progressiveContextLoading": true,
+    "maxFileReadsPerTask": {
+      "QUICK": 4,
+      "MEDIUM": 12,
+      "HEAVY": 25
+    },
+    "reuseCLAUDEmd": true,
+    "noRedundantReads": true
+  },
+  "executionModes": {
+    "READ_ONLY": {
+      "description": "Analysis and explanation only. No file modifications.",
+      "allowedActions": ["read", "search", "analyze"]
+    },
+    "PROPOSE": {
+      "description": "Generate diffs, impact analysis, and risk assessment. No execution.",
+      "allowedActions": ["read", "search", "analyze", "diff"]
+    },
+    "EXECUTE": {
+      "description": "Apply approved changes. Only after explicit APPROVED keyword.",
+      "allowedActions": ["read", "search", "analyze", "diff", "write", "create", "delete"],
+      "requiresApproval": true
+    }
+  },
+  "roles": {
+    "VIEWER": {
+      "permissions": ["read", "search"],
+      "description": "Read-only access. Documentation and knowledge transfer."
+    },
+    "DEVELOPER": {
+      "permissions": ["read", "search", "analyze", "propose"],
+      "description": "Default role. Can analyze and propose changes, not execute."
+    },
+    "SENIOR_DEVELOPER": {
+      "permissions": ["read", "search", "analyze", "propose", "refactor"],
+      "description": "Can propose refactors and optimizations."
+    },
+    "QA_ENGINEER": {
+      "permissions": ["read", "search", "analyze", "review"],
+      "description": "Code review only. No modifications."
+    },
+    "DEVOPS_ENGINEER": {
+      "permissions": ["read", "search", "analyze_infra"],
+      "description": "Infrastructure analysis only."
+    },
+    "ARCHITECT": {
+      "permissions": ["read", "search", "analyze", "design"],
+      "description": "System design suggestions and architecture review."
+    },
+    "ADMIN": {
+      "permissions": ["read", "search", "analyze", "propose", "execute", "approve"],
+      "description": "Full access. Can approve and execute changes."
+    }
+  },
+  "riskEngine": {
+    "LOW": {
+      "scope": "UI fix, typo, single non-sensitive file",
+      "approval": "propose first, execute on approval"
+    },
+    "MEDIUM": {
+      "scope": "Multi-file logic change, non-sensitive modules",
+      "approval": "propose with impact analysis, execute on approval"
+    },
+    "HIGH": {
+      "scope": "DB schema, auth, API contracts, infra, dependencies",
+      "approval": "strict approval required with rollback plan"
+    },
+    "CRITICAL": {
+      "scope": "Security, secrets, destructive operations, auth bypass",
+      "approval": "explicit approval + warning + double confirmation"
+    }
+  },
+  "sensitiveZones": [
+    "apps/backend/src/modules/auth/**",
+    "apps/backend/src/modules/signing/**",
+    "apps/backend/src/modules/api-keys/**",
+    "apps/backend/src/modules/webhooks/webhooks.service.ts",
+    "apps/backend/src/common/guards/**",
+    "apps/backend/src/common/decorators/**",
+    "apps/backend/src/app.module.ts",
+    "apps/backend/src/main.ts",
+    "apps/backend/.env",
+    "apps/backend/prisma/schema.prisma",
+    "apps/backend/prisma/migrations/**",
+    "packages/shared/src/index.ts",
+    "docker/**",
+    ".github/**"
+  ],
+  "prohibitedWithoutApproval": [
+    "Database schema changes",
+    "Auth/authorization logic modifications",
+    "API route contract changes",
+    "Infrastructure file modifications",
+    "Adding new npm dependencies",
+    "Large refactors or file deletions",
+    "Environment variable or secret changes"
+  ],
+  "outputContract": {
+    "requiredFields": [
+      "CHANGE SUMMARY",
+      "FILES IMPACTED",
+      "RISK LEVEL",
+      "REASON",
+      "PATCH",
+      "IMPACT",
+      "ROLLBACK",
+      "APPROVAL STATUS"
+    ]
+  }
+}

@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Debug</title>
+<link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<style>
+
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 16px;
+        letter-spacing: 0.32px;
+        color: #161616;
+        background: #f4f4f4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      table {
+        border-collapse: collapse;
+        border-spacing: 0;
+      }
+      td,
+      th {
+        padding: 0;
+        vertical-align: top;
+      }
+      p {
+        margin: 0;
+      }
+      h1 {
+        margin: 0;
+      }
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+
+      .page-shell {
+        width: 100% !important;
+        max-width: 100%;
+        background: #fff;
+        position: relative;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .page-shell:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .page-shell-inner {
+        width: 100% !important;
+      }
+
+      .content_middle {
+        padding: 24px 40px 40px 40px !important;
+        vertical-align: top;
+        position: relative;
+      }
+
+      .page-content-table {
+        width: 100%;
+        position: relative;
+        z-index: 1;
+        margin-bottom: 12px;
+      }
+
+      .header-company,
+      .header-last-edited,
+      .content-copy,
+      .footer-link,
+      .footer-page,
+      .footer-confidential {
+        word-break: break-word;
+      }
+
+      .final-page-shell {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      .signature-copy {
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 16px;
+        letter-spacing: 0.32px;
+        color: #161616;
+      }
+
+      .signature-section-label {
+        font-weight: 700;
+        padding-bottom: 2px;
+      }
+
+      .signature-grid {
+        width: 100%;
+      }
+
+      .signature-grid td {
+        width: 50%;
+        padding-right: 12px;
+      }
+
+      .signature-grid td:last-child {
+        padding-right: 0;
+        padding-left: 12px;
+      }
+
+      .signature-line {
+        width: 100%;
+        min-height: 32px;
+        border-bottom: 1px solid #161616;
+      }
+
+      .signature-field {
+        width: 100%;
+        min-height: 32px;
+        position: relative;
+      }
+
+      .signature-field-box {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 4px;
+      }
+
+      .signature-value {
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 14px;
+        color: #161616;
+        padding-top: 4px;
+      }
+
+      .signature-caption {
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 16px;
+        letter-spacing: 0.32px;
+        color: #161616;
+        padding-top: 2px;
+      }
+
+      /* ===== RESPONSIVE ===== */
+      @media screen and (max-width: 620px) {
+        .content_middle {
+          padding: 24px 16px 32px 16px !important;
+        }
+        .header_content {
+          padding: 0 16px !important;
+        }
+        body {
+          background: #fff;
+        }
+        .page-shell {
+          display: block !important;
+        }
+        .page-shell,
+        table[width="595"] {
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+        .page-shell-inner {
+          width: 100% !important;
+        }
+        table[width="515"] {
+          width: 100% !important;
+        }
+        table[width="493"] {
+          width: 100% !important;
+        }
+        td[width="40"] {
+          width: 16px !important;
+        }
+        td[width="54"] {
+          width: 40px !important;
+          height: 40px !important;
+        }
+        td[width="54"] img {
+          width: 24px !important;
+          height: 24px !important;
+        }
+        td[width="91"] {
+          width: auto !important;
+          font-size: 9px !important;
+        }
+        td[width="65"] {
+          width: auto !important;
+          font-size: 9px !important;
+        }
+        .content_middle div[style*="position: absolute"] {
+          left: 8% !important;
+          right: 8% !important;
+        }
+        .footer-link,
+        .footer-page,
+        .footer-confidential {
+          font-size: 10px !important;
+        }
+        .signature-grid td {
+          display: block !important;
+          width: 100% !important;
+          padding: 0 0 16px 0 !important;
+        }
+      }
+
+      @media screen and (max-width: 480px) {
+        body {
+          font-size: 12px;
+          line-height: 18px;
+        }
+        .header_content {
+          padding: 0 12px !important;
+        }
+        .content_middle {
+          padding: 20px 12px 28px 12px !important;
+        }
+        table[width="595"] {
+          width: 100% !important;
+        }
+        td[width="40"] {
+          width: 12px !important;
+        }
+        td[width="8"] {
+          width: 6px !important;
+        }
+        td[width="54"] {
+          width: 36px !important;
+          height: 36px !important;
+        }
+        td[width="54"] img {
+          width: 22px !important;
+          height: 22px !important;
+        }
+        td[width="91"] {
+          width: auto !important;
+          font-size: 8px !important;
+        }
+        td[width="65"] {
+          width: auto !important;
+          font-size: 8px !important;
+        }
+        .header-company,
+        .header-last-edited,
+        .content-copy,
+        .footer-link,
+        .footer-page,
+        .footer-confidential {
+          display: block !important;
+          width: 100% !important;
+          text-align: left !important;
+          white-space: normal !important;
+        }
+        .header-last-edited {
+          padding-top: 10px !important;
+        }
+        .content-title {
+          font-size: 14px !important;
+          line-height: 20px !important;
+        }
+        .content-copy {
+          font-size: 9px !important;
+          line-height: 15px !important;
+          letter-spacing: 0.2px !important;
+        }
+        .footer-link,
+        .footer-page,
+        .footer-confidential {
+          padding: 4px 0 !important;
+        }
+        .footer-page {
+          text-align: left !important;
+        }
+        .footer-confidential img {
+          width: 14px !important;
+          height: 14px !important;
+          margin-right: 6px !important;
+        }
+        .signature-copy,
+        .signature-caption,
+        .signature-value {
+          font-size: 9px !important;
+          line-height: 15px !important;
+          letter-spacing: 0.2px !important;
+        }
+        .content_middle div[style*="position: absolute"] {
+          top: 18% !important;
+          bottom: 18% !important;
+          left: 4% !important;
+          right: 4% !important;
+        }
+      }
+    
+@page { size: 612px 792px; margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 612px; background: #fff; }
+.doc-wrapper { position: relative; width: 612px; min-height: 1584px; outline: 1px solid red; }
+.doc-content { width: 612px; padding: 32px; font-size: 0.875rem; line-height: 1.25rem; color: #1f2937; }
+/* page 2 marker */
+.page2-marker { position: absolute; left: 0; top: 792px; width: 612px; height: 1px; background: blue; z-index: 100; }
+/* signature overlay debug */
+.sig-overlay { position: absolute; border: 2px solid red; z-index: 20; }
+</style>
+</head>
+<body>
+<div class="doc-wrapper">
+  <div class="doc-content">
+    <!-- ============ PAGE TABLE (595 x 842) ============ -->
+    <table
+      class="page-shell"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        background: #fff;
+        position: relative;
+        margin: 0 auto;
+      "
+    >
+      <!-- ===== HEADER ROW ===== -->
+      <tr>
+        <td style="padding: 0 40px" class="header_content">
+          <table
+            class="page-shell-inner"
+            width="595"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%; max-width: 100%"
+          >
+            <tr sty>
+              <!-- Logo box: 54x54, bg #121619, at x=0 -->
+              <td
+                width="54"
+                height="54"
+                style="
+                  width: 54px;
+                  height: 54px;
+                  background: #121619;
+                  text-align: center;
+                  vertical-align: middle;
+                "
+              >
+                <img
+                  src="https://www.figma.com/api/mcp/asset/2bd0ffca-e0da-4d78-b8e2-8dc4792f99f5"
+                  alt="Uvation Logo"
+                  width="32"
+                  height="32"
+                  style="display: block; margin: 0 auto"
+                />
+              </td>
+              <!-- 8px gap -->
+              <td width="8" style="width: 8px"></td>
+              <!-- Company info: 91px wide -->
+              <td
+                class="header-company"
+                width="91"
+                style="
+                  width: 91px;
+                  vertical-align: middle;
+                  font-size: 10px;
+                  line-height: normal;
+                  color: #161616;
+                "
+              >
+                <p style="font-weight: 500">Uvation</p>
+                <p style="font-weight: 400; margin-top: 2px">
+                  Dallas, Texas 75201 United States
+                </p>
+              </td>
+              <!-- Flexible spacer (pushes LAST EDITED to the right) -->
+              <td style="width: auto"></td>
+              <!-- Last Edited: 65px wide -->
+              <td
+                class="header-last-edited"
+                width="65"
+                style="
+                  width: 65px;
+                  vertical-align: middle;
+                  font-size: 10px;
+                  line-height: normal;
+                  color: #161616;
+                "
+              >
+                <p style="font-weight: 500">LAST EDITED</p>
+                <p style="font-weight: 400; margin-top: 2px">Sep 25, 2025</p>
+                <p style="font-weight: 400">2:47 pm</p>
+              </td>
+              <!-- Right padding 40px -->
+              <td width="40" style="width: 40px"></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- ===== CONTENT ROW ===== -->
+      <tr>
+        <td class="content_middle" style="height: 841px">
+          <!-- Watermark (absolute, behind content) -->
+          <div
+            style="
+              position: absolute;
+              top: 24.07%;
+              left: 16.97%;
+              right: 17.14%;
+              bottom: 24.07%;
+              pointer-events: none;
+              z-index: 0;
+            "
+          >
+            <img
+              src="https://www.figma.com/api/mcp/asset/846f42c2-5912-4201-91af-9f4151a6bc4e"
+              alt=""
+              style="width: 100%; height: 100%; display: block"
+            />
+          </div>
+
+          <!-- Content sections table (515px = 595 - 40 - 40) -->
+          <table
+            class="page-content-table"
+            width="515"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%"
+          >
+            <!-- TITLE: 16px SemiBold, line-height 24px -->
+            <tr>
+              <td
+                class="content-title"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 16px;
+                  font-weight: 600;
+                  line-height: 24px;
+                  letter-spacing: 0;
+                  color: #161616;
+                  padding-bottom: 16px;
+                "
+              >
+                Master Services Agreement1234
+              </td>
+            </tr>
+
+            <!-- BODY TEXT BLOCK -->
+            <tr>
+              <td
+                class="content-copy"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 10px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #161616;
+                  padding-bottom: 16px;
+                "
+              >
+                <p>
+                  This Master Services Agreement is made by and between Uvation,
+                  LLC., for itself and on behalf of its affiliated entities
+                  included within the definition of &ldquo;Uvation&rdquo; in the
+                  Standard Terms and Conditions, and
+                  &nbsp;&nbsp;_______________________________________________________________&nbsp;&nbsp;
+                  (&ldquo;Client&rdquo;).
+                </p>
+                <p>
+                  Upon signature, this MSA shall become legally binding. Except
+                  as permitted in the Standard Terms and Conditions, this MSA is
+                  non-cancelable. If Client and Uvation (including any
+                  subsidiaries of the legal entities included in the definition
+                  of Uvation) are party to an agreement pursuant to which
+                  services are provided to Client (the &ldquo;Prior MSA&rdquo;),
+                  then the parties hereby expressly agree that the Prior MSA is
+                  hereby terminated and superseded in its entirety by this MSA,
+                  and any Proposals previously issued under the Prior MSA that
+                  are in effect as of the Effective Date are hereby deemed to be
+                  issued pursuant to, and subject to the terms and conditions
+                  set forth in, the MSA.
+                </p>
+                <p>&nbsp;</p>
+                <p>
+                  This Master Services Agreement is comprised of the following
+                  documents:
+                </p>
+                <p>&nbsp;</p>
+                <p>
+                  &nbsp;&nbsp;&nbsp;&nbsp;1) The attached Master Services
+                  Agreement Standard Terms and Conditions
+                </p>
+                <p>
+                  &nbsp;&nbsp;&nbsp;&nbsp;2) The attached Exhibit A &ndash;
+                  Service Level Agreement
+                </p>
+                <p>&nbsp;</p>
+                <p>&nbsp;</p>
+                <p>Effective date: ________________</p>
+                <p>Initial service term: ____________</p>
+              </td>
+            </tr>
+
+            <!-- NOTICE SECTION (centered) -->
+            <tr>
+              <td
+                align="center"
+                class="content-copy"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 10px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #161616;
+                  text-align: center;
+                  padding-bottom: 16px;
+                "
+              >
+                <p
+                  style="
+                    text-decoration: underline;
+                    text-decoration-skip-ink: none;
+                  "
+                >
+                  Notice Required by Applicable State Laws:
+                </p>
+                <p
+                  style="
+                    text-decoration: underline;
+                    text-decoration-skip-ink: none;
+                  "
+                >
+                  This MSA Includes an Auto-Renewal Provision and annual price
+                  escalation provisions unless otherwise agreed.
+                </p>
+                <p>&nbsp;</p>
+                <p style="font-weight: 700">Standard Terms And Conditions</p>
+              </td>
+            </tr>
+
+            <!-- DEFINITIONS HEADER -->
+            <tr>
+              <td
+                class="content-copy"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 10px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #161616;
+                  padding-bottom: 16px;
+                "
+              >
+                <p>Standard Terms And Conditions</p>
+                <p>
+                  <span style="font-weight: 700">1. Definitions.</span>
+                  Capitalized terms shall have the meaning set forth below or
+                  elsewhere in the MSA.
+                </p>
+              </td>
+            </tr>
+
+            <!-- DEFINITION ITEMS (493px wide, centered in 515px = 11px each side) -->
+            <tr>
+              <td align="center" style="padding: 0">
+                <table
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="width: 100%"
+                >
+                  <tr>
+                    <td
+                      class="content-copy"
+                      style="
+                        font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                        font-size: 10px;
+                        font-weight: 400;
+                        line-height: 16px;
+                        letter-spacing: 0.32px;
+                        color: #161616;
+                      "
+                    >
+                      <p>
+                        1) &ldquo;Colocation Services&rdquo; means Services
+                        related to the storage of Client Equipment in the
+                        Equipment &nbsp;&nbsp;Space.
+                      </p>
+                      <p>&nbsp;</p>
+                      <p>
+                        2) &ldquo;Cloud Services&rdquo; means Services related
+                        to an information technology system, operated,
+                        maintained, and housed by Uvation, which is comprised of
+                        software and hardware including data storage, physical
+                        computing equipment (hosts), and networking components
+                        used to provide Services to Client.
+                      </p>
+                      <p>&nbsp;</p>
+                      <p>
+                        3) &ldquo;Client Data&rdquo; means all information
+                        stored, maintained, received or transmitted by Client
+                        using the Services.
+                      </p>
+                      <p>&nbsp;</p>
+                      <p>
+                        4) &ldquo;Client Equipment&rdquo; means any equipment
+                        provided by Client in connection with the MSA, whether
+                        or not owned by Client.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- ===== FOOTER ROW ===== -->
+      <tr>
+        <td style="padding: 0">
+          <table
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%; background: #121619"
+          >
+            <tr>
+              <td width="40" style="width: 40px"></td>
+              <!-- uvation.com -->
+              <td
+                class="footer-link"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 12px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                "
+              >
+                uvation.com
+              </td>
+              <!-- Page X of Y (centered) -->
+              <td
+                align="center"
+                class="footer-page"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 10px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                  text-align: center;
+                "
+              >
+                Page
+              </td>
+              <!-- Lock icon + Confidential (right-aligned) -->
+              <td
+                align="right"
+                class="footer-confidential"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 12px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                  white-space: nowrap;
+                "
+              >
+                <img
+                  src="https://www.figma.com/api/mcp/asset/b4776e93-f3a5-440a-9e99-d6c38be50e7e"
+                  alt=""
+                  width="16"
+                  height="16"
+                  style="
+                    display: inline-block;
+                    vertical-align: middle;
+                    margin-right: 8px;
+                  "
+                />
+                <span style="vertical-align: middle">Confidential</span>
+              </td>
+              <td width="40" style="width: 40px"></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <table
+      class="page-shell final-page-shell"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="
+        width: 100%;
+        height: stretch;
+        max-width: 100%;
+        background: #fff;
+        position: relative;
+        margin: 0 auto;
+      "
+    >
+      <tr>
+        <td style="padding: 0 40px" class="header_content">
+          <table
+            class="page-shell-inner"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%; max-width: 100%"
+          >
+            <tr>
+              <td
+                width="54"
+                height="54"
+                style="
+                  width: 54px;
+                  height: 54px;
+                  background: #121619;
+                  text-align: center;
+                  vertical-align: middle;
+                "
+              >
+                <img
+                  src="https://www.figma.com/api/mcp/asset/62480cae-1a90-4765-a402-08d8b54711b1"
+                  alt="Uvation Logo"
+                  width="32"
+                  height="32"
+                  style="display: block; margin: 0 auto"
+                />
+              </td>
+              <td width="8" style="width: 8px"></td>
+              <td
+                class="header-company"
+                width="91"
+                style="
+                  width: 91px;
+                  vertical-align: middle;
+                  font-size: 10px;
+                  line-height: normal;
+                  color: #161616;
+                "
+              >
+                <p style="font-weight: 500">Uvation</p>
+                <p style="font-weight: 400; margin-top: 2px">
+                  Dallas, Texas 75201 United States
+                </p>
+              </td>
+              <td style="width: auto"></td>
+              <td
+                class="header-last-edited"
+                width="65"
+                style="
+                  width: 65px;
+                  vertical-align: middle;
+                  font-size: 10px;
+                  line-height: normal;
+                  color: #161616;
+                "
+              >
+                <p style="font-weight: 500">LAST EDITED</p>
+                <p style="font-weight: 400; margin-top: 2px">Sep 25, 2025</p>
+                <p style="font-weight: 400">2:47 pm</p>
+              </td>
+              <td width="40" style="width: 40px"></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="content_middle" style="height: 841px">
+          <div
+            style="
+              position: absolute;
+              top: 24.07%;
+              left: 16.97%;
+              right: 17.14%;
+              bottom: 24.07%;
+              pointer-events: none;
+              z-index: 0;
+            "
+          >
+            <img
+              src="https://www.figma.com/api/mcp/asset/f5fd6b67-3ccb-4e89-a7b3-de4201242907"
+              alt=""
+              style="width: 100%; height: 100%; display: block"
+            />
+          </div>
+
+          <table
+            class="page-content-table"
+            width="515"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%"
+          >
+            <tr>
+              <td class="signature-copy" style="padding-bottom: 16px">
+                The undersigned has full authority and corporate power to enter
+                into this Agreement with Uvation and to perform its obligations
+                under this Agreement as of the Effective Date:
+              </td>
+            </tr>
+            <tr>
+              <td class="signature-copy" style="padding-bottom: 16px">
+                <p class="signature-section-label">Client</p>
+                <p>Agreed and Accepted by:</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom: 16px">
+                <table
+                  class="signature-grid"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                >
+                  <tr>
+                    <td>
+                      <div class="signature-field">
+                        <div
+                          id="client-signature-area"
+                          class="signature-field-box signature-line"
+                        ></div>
+                      </div>
+                      <div class="signature-caption">Signature</div>
+                    </td>
+                    <td>
+                      <div class="signature-line"></div>
+                      <div class="signature-caption">Printed Name</div>
+                      <div class="signature-value">{{clientName}}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top: 16px">
+                      <div class="signature-line"></div>
+                      <div class="signature-caption">Date</div>
+                      <div class="signature-value">
+                        {{formatDate agreementDate}}
+                      </div>
+                    </td>
+                    <td style="padding-top: 16px">
+                      <div class="signature-line"></div>
+                      <div class="signature-caption">Position / Title</div>
+                      <div class="signature-value">{{clientTitle}}</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding: 0">
+          <table
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width: 100%; background: #121619"
+          >
+            <tr>
+              <td width="40" style="width: 40px"></td>
+              <td
+                class="footer-link"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 12px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                "
+              >
+                uvation.com
+              </td>
+              <td
+                align="center"
+                class="footer-page"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 10px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                  text-align: center;
+                "
+              >
+                Page
+              </td>
+              <td
+                align="right"
+                class="footer-confidential"
+                style="
+                  font-family: &quot;IBM Plex Sans&quot;, sans-serif;
+                  font-size: 12px;
+                  font-weight: 400;
+                  line-height: 16px;
+                  letter-spacing: 0.32px;
+                  color: #fff;
+                  padding: 8px 0;
+                  vertical-align: middle;
+                  white-space: nowrap;
+                "
+              >
+                <img
+                  src="https://www.figma.com/api/mcp/asset/af0d826b-dd3f-4836-99b8-87142b323db7"
+                  alt=""
+                  width="16"
+                  height="16"
+                  style="
+                    display: inline-block;
+                    vertical-align: middle;
+                    margin-right: 8px;
+                  "
+                />
+                <span style="vertical-align: middle">Confidential</span>
+              </td>
+              <td width="40" style="width: 40px"></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div class="page2-marker"></div>
+  <div class="sig-overlay" style="left:69.20px;top:1124.20px;width:122.40px;height:47.52px;">[SIG page=2 nY=0.4194444454077518]</div>
+</div>
+</body>
+</html>

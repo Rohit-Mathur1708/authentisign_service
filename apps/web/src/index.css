@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Light theme (default) ===== */
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  --color-surface: #f8f9fb;
+  --color-surface-50: #f1f3f6;
+  --color-surface-100: #e8eaef;
+  --color-surface-200: #dddfe5;
+  --color-accent: #7c3aed;
+  --color-accent-hover: #6d28d9;
+  --color-border: rgba(100, 80, 160, 0.15);
+  --color-border-light: rgba(100, 80, 160, 0.1);
+  --color-text-primary: #1a1a2e;
+  --color-text-secondary: #4a4a5a;
+  --color-text-muted: #71717a;
+}
+
+/* ===== Dark theme ===== */
+.dark {
+  --color-surface: #070714;
+  --color-surface-50: #13112a;
+  --color-surface-100: #0f0e22;
+  --color-surface-200: #0b0a1c;
+  --color-accent: #7c3aed;
+  --color-accent-hover: #6d28d9;
+  --color-border: rgba(139, 92, 246, 0.12);
+  --color-border-light: rgba(139, 92, 246, 0.18);
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ===== Builder HTML prose — inline formatting only (no layout-changing styles) ===== */
+/* IMPORTANT: Do NOT add margins, padding, or font-size changes for block elements
+   (h1-h6, p, ul, ol, blockquote, pre, hr) here. Those change content height and
+   break field positioning for existing templates. The builder HTML has its own CSS. */
+.builder-prose strong,
+.builder-prose b {
+  font-weight: 700;
+}
+.builder-prose em,
+.builder-prose i {
+  font-style: italic;
+}
+.builder-prose u {
+  text-decoration: underline;
+}
+.builder-prose s,
+.builder-prose strike,
+.builder-prose del {
+  text-decoration: line-through;
+}
+.builder-prose sub {
+  vertical-align: sub;
+  font-size: 0.75em;
+}
+.builder-prose sup {
+  vertical-align: super;
+  font-size: 0.75em;
+}
+.builder-prose mark {
+  background-color: #fef08a;
+  padding: 0.1em 0.2em;
+}
+.builder-prose small {
+  font-size: 0.8em;
+}
+.builder-prose code {
+  font-family: monospace;
+  font-size: 0.9em;
+}
+.builder-prose a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.builder-prose abbr[title] {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+/* ===== Normalise pre-paginated user content (.page divs) =====
+   When the builder HTML already contains <div class="page"> wrappers
+   with min-height, page-break-after, etc., the clip-based pagination
+   must neutralise the break properties so the system controls paging.
+   Keep min-height so absolute-positioned footers stay anchored. */
+.builder-prose .page {
+  page-break-after: auto !important;
+  page-break-before: auto !important;
+  break-after: auto !important;
+  break-before: auto !important;
+}
+
+/* ===== Lock builder HTML responsive overrides =====
+   The builder HTML contains @media queries that change .content_middle padding,
+   table widths, and font sizes on narrow viewports.  The template editor places
+   field coordinates based on the desktop layout.  If the signing page renders
+   with the mobile layout (different padding → different line wrapping → different
+   page breaks), field positions drift from the content they were placed on.
+   The download HTML has equivalent inline locks; these keep the React pages in
+   sync regardless of viewport width.  Specificity (0-2-0) beats the builder's
+   (0-1-0) for !important declarations. */
+@media screen and (max-width: 620px) {
+  .builder-prose .content_middle {
+    padding: 24px 40px 40px 40px !important;
+  }
+  .builder-prose .page-shell {
+    display: table !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .builder-prose .page-shell-inner {
+    width: 100% !important;
+  }
+  .builder-prose table[width="595"],
+  .builder-prose table[width="515"],
+  .builder-prose table[width="493"] {
+    width: 100% !important;
+  }
+  .builder-prose td[width="40"] {
+    width: 40px !important;
+  }
+}
+@media screen and (max-width: 480px) {
+  .builder-prose .content_middle {
+    padding: 24px 40px 40px 40px !important;
+  }
+}

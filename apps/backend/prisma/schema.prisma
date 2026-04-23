@@ -1,0 +1,847 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== TENANT =====
+
+model Tenant {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String       @unique
+  status      TenantStatus @default(ACTIVE)
+  legalName   String?
+  supportEmail String?
+  supportPhone String?
+  websiteUrl  String?
+  publicAppBaseUrl String?
+  signingRedirectBaseUrl String?
+  allowedSigningRedirectOrigin String?
+  defaultSigningPathTemplate String?
+  defaultLocale String?
+  defaultTimezone String?
+  dateFormat  String?
+  emailReplyTo String?
+  allowedEmailDomains String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+
+  branding         TenantBranding?
+  securityPolicy   TenantSecurityPolicy?
+  billingPlan      BillingPlan?
+  memberships      UserTenantMembership[]
+  roles            Role[]
+  templates        Template[]
+  envelopes        Envelope[]
+  apiKeys          ApiKey[]
+  webhooks         WebhookSubscription[]
+  auditEvents      AuditEvent[]
+  documentAssets   DocumentAsset[]
+  emailTemplates   EmailTemplate[]
+
+  @@index([slug])
+  @@index([status])
+}
+
+model TenantSecurityPolicy {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tenantId            String   @unique @db.Uuid
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  mfaRequired         Boolean  @default(false)
+  mfaRequiredForAdmin Boolean  @default(false)
+  sessionTimeoutMins  Int      @default(480)
+  passwordMinLength   Int      @default(8)
+  passwordRequireUpper Boolean @default(true)
+  passwordRequireLower Boolean @default(true)
+  passwordRequireNumber Boolean @default(true)
+  passwordRequireSpecial Boolean @default(false)
+  maxLoginAttempts    Int      @default(5)
+  lockoutDurationMins Int      @default(30)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model TenantBranding {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @unique @db.Uuid
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  logoUrl         String?
+  brandName       String?
+  primaryColor    String?  @default("#2563EB")
+  secondaryColor  String?  @default("#1E40AF")
+  accentColor     String?  @default("#0F172A")
+  companyName     String?
+  emailHeader     String?
+  emailBannerUrl  String?
+  emailFooter     String?
+  portalTitle     String?
+  portalSubtitle  String?
+  customCss       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ===== USER =====
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String     @unique
+  passwordHash  String?
+  firstName     String
+  lastName      String
+  status        UserStatus @default(ACTIVE)
+  emailVerified Boolean    @default(false)
+  mfaEnabled    Boolean    @default(false)
+  mfaSecret     String?
+  isSuperAdmin  Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  deletedAt     DateTime?
+
+  memberships       UserTenantMembership[]
+  uploadedAssets    DocumentAsset[]        @relation("UploadedBy")
+  createdTemplates  Template[]             @relation("CreatedBy")
+  createdEnvelopes  Envelope[]             @relation("CreatedBy")
+  passwordResetTokens PasswordResetToken[]
+  mfaEnrollments    MfaEnrollment[]
+
+  @@index([email])
+  @@index([status])
+  @@index([isSuperAdmin])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+}
+
+model MfaEnrollment {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  method        String    @default("TOTP") // TOTP, EMAIL
+  secret        String?
+  verified      Boolean   @default(false)
+  verifiedAt    DateTime?
+  recoveryCodes String[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, method])
+  @@index([userId])
+}
+
+model UserTenantMembership {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tenantId  String   @db.Uuid
+  roleId    String   @db.Uuid
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id])
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([userId])
+}
+
+// ===== RBAC =====
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  name        String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id])
+  permissions  RolePermission[]
+  memberships  UserTenantMembership[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  module      String
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  id           String @id @default(uuid()) @db.Uuid
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+// ===== DOCUMENT ASSETS =====
+
+model DocumentAsset {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @db.Uuid
+  originalFileName String
+  storagePath      String
+  mimeType         String
+  fileSize         Int
+  checksum         String
+  pageCount        Int      @default(0)
+  pageMeta         Json?    // [{pageNumber, width, height}]
+  uploadedById     String   @db.Uuid
+  createdAt        DateTime @default(now())
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+  uploadedBy   User             @relation("UploadedBy", fields: [uploadedById], references: [id])
+  templateVersions TemplateVersion[]
+  envelopeDocuments EnvelopeDocument[]
+
+  @@index([tenantId])
+  @@index([checksum])
+}
+
+// ===== TEMPLATES =====
+
+model Template {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @db.Uuid
+  name        String
+  description String?
+  status      TemplateStatus @default(DRAFT)
+  createdById String         @db.Uuid
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id])
+  createdBy User              @relation("CreatedBy", fields: [createdById], references: [id])
+  versions  TemplateVersion[]
+  envelopes Envelope[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model TemplateVersion {
+  id              String        @id @default(uuid()) @db.Uuid
+  templateId      String        @db.Uuid
+  version         Int           @default(1)
+  documentAssetId String?       @db.Uuid
+  renderingMode   RenderingMode @default(PDF_OVERLAY)
+  builderHtml     String?
+  bodyBlocks      Json?
+  sourceFormat    String?
+  headerConfig    Json?
+  footerConfig    Json?
+  layoutConfig    Json?
+  isPublished     Boolean       @default(false)
+  publishedAt     DateTime?
+  changeNote      String?
+  createdAt       DateTime      @default(now())
+
+  template      Template        @relation(fields: [templateId], references: [id])
+  documentAsset DocumentAsset?  @relation(fields: [documentAssetId], references: [id])
+  fields        TemplateField[]
+  components    TemplateComponent[]
+  mergeFields   TemplateMergeField[]
+  envelopeDocuments EnvelopeDocument[]
+
+  @@unique([templateId, version])
+  @@index([templateId])
+}
+
+model TemplateField {
+  id                  String    @id @default(uuid()) @db.Uuid
+  templateVersionId   String    @db.Uuid
+  pageNumber          Int
+  fieldType           FieldType
+  label               String?
+  recipientRole       String    // e.g., "signer_1", "approver_1"
+  required            Boolean   @default(true)
+  x                   Float
+  y                   Float
+  width               Float
+  height              Float
+  normalizedX         Float     // 0-1 range
+  normalizedY         Float     // 0-1 range
+  normalizedWidth     Float     // 0-1 range
+  normalizedHeight    Float     // 0-1 range
+  defaultValue        String?
+  placeholder         String?
+  variableKey         String?   // API-driven variable key for VARIABLE fields (snake_case, max 50 chars)
+  validationRules     Json?     // {minLength, maxLength, pattern, options:[]}
+  tabOrder            Int       @default(0)
+  conditionalConfig   Json?     // future: conditional visibility
+  styling             Json?     // {fontSize, fontColor, backgroundColor}
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([templateVersionId, variableKey])
+  @@index([templateVersionId])
+  @@index([templateVersionId, pageNumber])
+}
+
+model TemplateComponent {
+  id                String                @id @default(uuid()) @db.Uuid
+  templateVersionId String                @db.Uuid
+  name              String
+  componentType     TemplateComponentType
+  key               String?
+  pageNumber        Int?
+  orderIndex        Int                   @default(0)
+  config            Json?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Cascade)
+
+  @@index([templateVersionId])
+  @@index([templateVersionId, componentType])
+}
+
+model TemplateMergeField {
+  id                String          @id @default(uuid()) @db.Uuid
+  templateVersionId String          @db.Uuid
+  key               String
+  label             String
+  scope             MergeFieldScope
+  required          Boolean         @default(false)
+  sampleValue       String?
+  fallbackValue     String?
+  config            Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([templateVersionId, key])
+  @@index([templateVersionId])
+  @@index([templateVersionId, scope])
+}
+
+// ===== ENVELOPES =====
+
+model Envelope {
+  id           String         @id @default(uuid()) @db.Uuid
+  tenantId     String         @db.Uuid
+  templateId   String?        @db.Uuid
+  subject      String
+  message      String?
+  signingRedirectPath String?
+  status       EnvelopeStatus @default(DRAFT)
+  createdById  String         @db.Uuid
+  sentAt       DateTime?
+  completedAt  DateTime?
+  expiresAt    DateTime?
+  voidedAt     DateTime?
+  voidReason   String?
+  variables    Json?          // Key-value pairs for VARIABLE template fields (prefill data)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id])
+  template   Template?          @relation(fields: [templateId], references: [id])
+  createdBy  User               @relation("CreatedBy", fields: [createdById], references: [id])
+  documents  EnvelopeDocument[]
+  recipients EnvelopeRecipient[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([createdById])
+  @@index([expiresAt])
+}
+
+model EnvelopeDocument {
+  id                  String   @id @default(uuid()) @db.Uuid
+  envelopeId          String   @db.Uuid
+  templateVersionId   String?  @db.Uuid
+  sourceAssetId       String   @db.Uuid
+  finalAssetPath      String?  // path to final signed PDF
+  orderIndex          Int      @default(0)
+  createdAt           DateTime @default(now())
+
+  envelope        Envelope         @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+  templateVersion TemplateVersion? @relation(fields: [templateVersionId], references: [id])
+  sourceAsset     DocumentAsset    @relation(fields: [sourceAssetId], references: [id])
+  fieldValues     FieldValue[]
+
+  @@index([envelopeId])
+}
+
+model EnvelopeRecipient {
+  id            String          @id @default(uuid()) @db.Uuid
+  envelopeId    String          @db.Uuid
+  email         String
+  name          String
+  recipientType RecipientType   @default(SIGNER)
+  recipientRole String          // maps to templateField.recipientRole
+  status        RecipientStatus @default(PENDING)
+  routingOrder  Int             @default(1)
+  accessToken   String?         @unique  // short-lived signer token
+  redirectToken String?         @unique
+  tokenExpiresAt DateTime?
+  redirectTokenExpiresAt DateTime?
+  viewedAt      DateTime?
+  completedAt   DateTime?
+  declinedAt    DateTime?
+  declineReason String?
+  signedIp      String?
+  signedUserAgent String?
+  approvalStatus  String?   // PENDING, APPROVED, REJECTED (for APPROVER type)
+  approvalComment String?
+  approvedAt      DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  envelope    Envelope       @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+  sessions    SigningSession[]
+  fieldValues FieldValue[]
+
+  @@index([envelopeId])
+  @@index([envelopeId, routingOrder])
+  @@index([accessToken])
+  @@index([email])
+}
+
+// ===== SIGNING =====
+
+model SigningSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  recipientId   String    @db.Uuid
+  ipAddress     String?
+  userAgent     String?
+  startedAt     DateTime  @default(now())
+  completedAt   DateTime?
+
+  recipient   EnvelopeRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  signatures  SignatureArtifact[]
+
+  @@index([recipientId])
+}
+
+model SignatureArtifact {
+  id               String   @id @default(uuid()) @db.Uuid
+  signingSessionId String   @db.Uuid
+  type             SignatureType
+  imageData        String?  // base64 or storage path for drawn signatures
+  typedValue       String?  // for typed signatures
+  fontFamily       String?
+  storagePath      String?
+  createdAt        DateTime @default(now())
+
+  session SigningSession @relation(fields: [signingSessionId], references: [id], onDelete: Cascade)
+}
+
+model FieldValue {
+  id                  String   @id @default(uuid()) @db.Uuid
+  envelopeDocumentId  String   @db.Uuid
+  recipientId         String   @db.Uuid
+  templateFieldId     String?  @db.Uuid
+  fieldType           FieldType
+  pageNumber          Int
+  x                   Float
+  y                   Float
+  width               Float
+  height              Float
+  normalizedX         Float
+  normalizedY         Float
+  normalizedWidth     Float
+  normalizedHeight    Float
+  value               String?
+  signatureArtifactId String?  @db.Uuid
+  filledAt            DateTime @default(now())
+
+  envelopeDocument EnvelopeDocument  @relation(fields: [envelopeDocumentId], references: [id], onDelete: Cascade)
+  recipient        EnvelopeRecipient @relation(fields: [recipientId], references: [id])
+
+  @@index([envelopeDocumentId])
+  @@index([recipientId])
+}
+
+// ===== AUDIT =====
+
+model AuditEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  tenantId      String?     @db.Uuid
+  userId        String?     @db.Uuid
+  action        AuditAction
+  resourceType  String?     // e.g., "envelope", "template"
+  resourceId    String?     @db.Uuid
+  metadata      Json?       // additional context
+  ipAddress     String?
+  userAgent     String?
+  correlationId String?
+  createdAt     DateTime    @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, action])
+  @@index([resourceType, resourceId])
+  @@index([createdAt])
+  @@index([correlationId])
+}
+
+// ===== NOTIFICATIONS =====
+
+model NotificationLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  recipientEmail String
+  type        String   // e.g., "envelope_sent", "reminder", "completed"
+  subject     String?
+  status      String   @default("pending") // pending, sent, failed
+  metadata    Json?
+  sentAt      DateTime?
+  failedAt    DateTime?
+  failReason  String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([recipientEmail])
+  @@index([status])
+}
+
+// ===== WEBHOOKS =====
+
+model WebhookSubscription {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  url         String
+  secret      String   // HMAC signing secret
+  events      String[] // array of WebhookEvent values
+  active      Boolean  @default(true)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id])
+  deliveries WebhookDelivery[]
+
+  @@index([tenantId])
+  @@index([tenantId, active])
+}
+
+model WebhookDelivery {
+  id                String   @id @default(uuid()) @db.Uuid
+  subscriptionId    String   @db.Uuid
+  event             String
+  payload           Json
+  responseStatus    Int?
+  responseBody      String?
+  attemptCount      Int      @default(1)
+  maxAttempts       Int      @default(5)
+  nextRetryAt       DateTime?
+  deliveredAt       DateTime?
+  failedAt          DateTime?
+  failReason        String?
+  createdAt         DateTime @default(now())
+
+  subscription WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@index([nextRetryAt])
+  @@index([event])
+}
+
+// ===== API KEYS =====
+
+model ApiKey {
+  id          String     @id @default(uuid()) @db.Uuid
+  tenantId    String     @db.Uuid
+  name        String
+  keyHash     String     @unique  // hashed API key
+  keyPrefix   String     // first 8 chars for identification
+  mode        ApiKeyMode @default(LIVE)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revoked     Boolean    @default(false)
+  revokedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([keyHash])
+  @@index([keyPrefix])
+  @@index([tenantId, mode])
+}
+
+// ===== BILLING =====
+
+model BillingPlan {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @unique @db.Uuid
+  plan            String    @default("free") // free, starter, professional, enterprise
+  status          String    @default("active") // active, past_due, cancelled
+  envelopeQuota   Int       @default(50)
+  envelopesUsed   Int       @default(0)
+  apiKeyQuota     Int       @default(2)
+  userQuota       Int       @default(5)
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime?
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id])
+  invoices BillingInvoice[]
+
+  @@index([tenantId])
+  @@index([plan])
+  @@index([stripeCustomerId])
+}
+
+model BillingInvoice {
+  id            String   @id @default(uuid()) @db.Uuid
+  billingPlanId String   @db.Uuid
+  tenantId      String   @db.Uuid
+  amount        Float
+  currency      String   @default("USD")
+  status        String   @default("pending") // pending, paid, failed, refunded
+  description   String?
+  paidAt        DateTime?
+  stripeInvoiceId       String?  @unique
+  stripePaymentIntentId String?
+  createdAt     DateTime @default(now())
+
+  billingPlan BillingPlan @relation(fields: [billingPlanId], references: [id])
+
+  @@index([tenantId])
+  @@index([billingPlanId])
+  @@index([status])
+}
+
+// ===== EMAIL TEMPLATES =====
+
+model EmailTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  category    String   // invite, password_reset, envelope_sent, reminder, approval_request, completion, decline, void
+  subject     String
+  bodyHtml    String
+  bodyText    String?
+  isDefault   Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, category])
+  @@index([tenantId])
+}
+
+// ===== LOGIN ATTEMPT TRACKING =====
+
+model LoginAttempt {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String
+  tenantId     String?   @db.Uuid
+  attemptCount Int       @default(0)
+  lastAttemptAt DateTime @default(now())
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([email, tenantId])
+  @@index([email])
+  @@index([lockedUntil])
+}
+
+// ===== ENUMS =====
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum TemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FieldType {
+  SIGNATURE
+  INITIALS
+  DATE_SIGNED
+  FULL_NAME
+  EMAIL
+  COMPANY
+  TITLE
+  TEXT
+  MULTILINE_TEXT
+  CHECKBOX
+  RADIO
+  DROPDOWN
+  NUMBER
+  READONLY
+  VARIABLE
+}
+
+enum TemplateComponentType {
+  HEADER
+  FOOTER
+  TEXT_BLOCK
+  IMAGE_BLOCK
+  RECIPIENT_BLOCK
+  MERGE_FIELD_GROUP
+  LEGAL_BLOCK
+}
+
+enum MergeFieldScope {
+  TENANT
+  SENDER
+  RECIPIENT
+  ENVELOPE
+  SYSTEM
+  CUSTOM
+}
+
+enum EnvelopeStatus {
+  DRAFT
+  SENT
+  DELIVERED
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+  VOIDED
+  EXPIRED
+}
+
+enum RecipientType {
+  SIGNER
+  APPROVER
+  CC
+  VIEWER
+}
+
+enum RecipientStatus {
+  PENDING
+  SENT
+  DELIVERED
+  COMPLETED
+  DECLINED
+  VOIDED
+}
+
+enum AuditAction {
+  USER_LOGIN
+  USER_LOGOUT
+  USER_INVITED
+  USER_CREATED
+  USER_UPDATED
+  USER_DISABLED
+  USER_PASSWORD_RESET_REQUESTED
+  USER_PASSWORD_RESET_COMPLETED
+  USER_MFA_ENROLLED
+  USER_MFA_VERIFIED
+  USER_MFA_DISABLED
+  USER_MFA_RECOVERY_USED
+  TENANT_CREATED
+  TENANT_UPDATED
+  TENANT_SUSPENDED
+  TENANT_ACTIVATED
+  TENANT_SECURITY_POLICY_UPDATED
+  TEMPLATE_CREATED
+  TEMPLATE_UPDATED
+  TEMPLATE_PUBLISHED
+  TEMPLATE_ARCHIVED
+  TEMPLATE_UNARCHIVED
+  TEMPLATE_CLONED
+  ENVELOPE_CREATED
+  ENVELOPE_SENT
+  ENVELOPE_VIEWED
+  ENVELOPE_SIGNED
+  ENVELOPE_COMPLETED
+  ENVELOPE_DECLINED
+  ENVELOPE_VOIDED
+  ENVELOPE_EXPIRED
+  ENVELOPE_REMINDED
+  ENVELOPE_FINALIZED
+  DOCUMENT_UPLOADED
+  DOCUMENT_DOWNLOADED
+  DOCUMENT_FINALIZED
+  CERTIFICATE_GENERATED
+  FIELD_VALUE_SUBMITTED
+  SIGNING_SESSION_CREATED
+  SIGNING_SESSION_COMPLETED
+  APPROVAL_REQUESTED
+  APPROVAL_COMPLETED
+  APPROVAL_REJECTED
+  WEBHOOK_CREATED
+  WEBHOOK_UPDATED
+  WEBHOOK_DELETED
+  WEBHOOK_DELIVERED
+  WEBHOOK_FAILED
+  WEBHOOK_TEST_SENT
+  API_KEY_CREATED
+  API_KEY_ROTATED
+  API_KEY_REVOKED
+  SUPER_ADMIN_TENANT_ACTION
+  EMAIL_TEMPLATE_UPDATED
+  BILLING_PLAN_UPDATED
+  BILLING_PAYMENT_PROCESSED
+  SANDBOX_API_KEY_CREATED
+}
+
+enum SignatureType {
+  DRAWN
+  TYPED
+  UPLOAD
+}
+
+enum RenderingMode {
+  PDF_OVERLAY
+  COMPOSITE_LAYOUT
+  BUILDER
+}
+
+enum ApiKeyMode {
+  LIVE
+  SANDBOX
+}
